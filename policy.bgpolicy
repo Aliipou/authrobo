@@ -1,0 +1,25 @@
+# boundary-guard policy (DSL). One philosophy, many isolated repositories.
+
+layer philosophy       = philosophy, theory
+layer authgate         = authgate
+layer fdk              = fdk
+layer banking          = banking, ledger
+layer robotics         = robot, robotics, authrobo
+layer quantum_research = quantum, qkd, qfl
+layer observability    = observability, analytics
+
+# allowed dependency direction — one-way DAG, everything points down toward authgate
+allow fdk      -> authgate
+allow banking  -> authgate
+allow robotics -> authgate
+allow banking  -> fdk
+allow robotics -> fdk
+allow observability -> *          # the observer may read anything
+
+# hard-forbidden edges (always errors)
+# Blanket rule: the quantum sandbox is research-only (T3). NOTHING in any other
+# layer imports it — this also defeats "spoof into a layer that lacks a forbid".
+forbid *        -> quantum_research : quantum is a research sandbox; nothing in production imports it
+forbid authgate -> banking          : the capability kernel holds no financial state
+forbid *        -> observability    : nothing depends on the observer (dependency is one-way)
+forbid philosophy -> *              : the theory layer imports no implementation

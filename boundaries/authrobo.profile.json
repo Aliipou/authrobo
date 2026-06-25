@@ -1,0 +1,6 @@
+{
+  "_comment": "authrobo is the robotics layer. It may depend on authgate and fdk; it must never depend on quantum_research or the observability plane. Master policy is projected to these visible layers.",
+  "repo": "authrobo",
+  "roots": ["src"],
+  "visible_layers": ["robotics", "authgate", "fdk", "quantum_research", "observability"]
+}

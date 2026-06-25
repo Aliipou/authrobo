@@ -1,0 +1,16 @@
+name: boundaries
+
+# The robotics control path must never reach into the quantum research sandbox.
+# This is a CI gate, enforced in --strict (default-deny) mode.
+on: [push, pull_request]
+
+jobs:
+  enforce-boundaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Enforce architecture boundaries (no quantum on the control path)
+        run: python -m boundary_guard check --policy policy.bgpolicy --profile boundaries/authrobo.profile.json --strict
