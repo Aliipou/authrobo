@@ -1,7 +1,9 @@
-# authrobo
+# authrobo — Capability-Gated Robotics Runtime
 
-The **robotics control plane** — capability-gated actuation on top of
-`authgate`, with an independent safety monitor.
+A runtime that lets **only authorized, safe actions reach the physical world**:
+capability-gated actuation on top of `authgate`, with an independent safety
+monitor. It is a **consumer** of AuthGate — it depends on AuthGate; AuthGate does
+not depend on it.
 
 This is one isolated repo in a multi-repo system that shares one philosophy.
 Its architectural boundaries are enforced in CI by
