@@ -1,26 +1,46 @@
-"""Real-time control loop — capability-gated actuation (placeholder).
+"""Capability-gated control loop.
 
-Design contract (enforced structurally by boundary-guard, see boundaries/):
+    Agent (intent) -> Authority (capability) -> Safety monitor (independent) -> actuation
 
-    Agent (intent) -> AuthGate (capability check) -> actuation
-                              |
-                  independent safety-monitor -> e-stop (proven worst-case path)
-
-Hard rules this layer keeps:
-  - every actuation command is a capability-gated action through authgate;
-  - the safety monitor is independent of perception and never trusts it;
-  - NO quantum and NO analytics sit on the safety-critical path;
-  - any uncertainty resolves to the safe state (stop).
-
-Concrete implementation is pending the simulator-vs-hardware decision (ROS 2 /
-MuJoCo vs a physical rig). This module imports nothing across a forbidden
-boundary, so the repo's boundary check is clean today.
+Fail-safe: any uncertainty resolves to no motion, and a safety breach latches an
+emergency stop. The safety monitor is checked AFTER authority and independently of
+it, so the robot cannot exceed its envelope even if the authority layer is wrong or
+compromised — perception/authority are distrusted on the safety-critical path.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 
-def step() -> str:
-    # Placeholder: a real step submits an Intent to authgate and only actuates
-    # on ALLOW, while the safety monitor can pre-empt to e-stop at any time.
-    return "safe-idle"
+from .authority import Authority, Intent
+from .safety import SafetyMonitor
+from .sim import Robot
+
+
+@dataclass(frozen=True)
+class StepResult:
+    actuated: bool
+    reason: str
+
+
+class Controller:
+    def __init__(self, robot: Robot, authority: Authority, safety: SafetyMonitor):
+        self.robot = robot
+        self.authority = authority
+        self.safety = safety
+
+    def step(self, intent: Intent) -> StepResult:
+        if self.robot.estopped or self.safety.tripped:
+            return StepResult(False, "halted (e-stop latched)")
+
+        if not self.authority.permits(intent):
+            return StepResult(False, "denied: no capability for this action")
+
+        # Independent check — holds even if the authority layer was tricked.
+        if not self.safety.allows(self.robot.position, intent.delta):
+            self.safety.estop()
+            self.robot.estopped = True
+            return StepResult(False, "BLOCKED by safety monitor: would exceed envelope -> e-stop")
+
+        self.robot.actuate(intent.delta)
+        return StepResult(True, "actuated")
